@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indeterminacy Calculator</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .calculator-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h2 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f3f4f6;
+            border-radius: 6px;
+            display: none; /* Hidden until calculated */
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .error {
+            color: #dc2626;
+            font-size: 0.875rem;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-card">
+        <h2>Indeterminacy Calculator</h2>
+        
+        <div class="form-group">
+            <label for="structure-type">Structure Type</label>
+            <select id="structure-type">
+                <option value="2d-truss">2D Truss (Plane Truss)</option>
+                <option value="2d-frame">2D Rigid Frame</option>
+                <option value="3d-truss">3D Truss (Space Truss)</option>
+                <option value="3d-frame">3D Rigid Frame</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="members">Number of Members (m)</label>
+            <input type="number" id="members" min="0" placeholder="e.g., 3">
+        </div>
+
+        <div class="form-group">
+            <label for="joints">Number of Joints (j)</label>
+            <input type="number" id="joints" min="0" placeholder="e.g., 4">
+        </div>
+
+        <div class="form-group">
+            <label for="reactions">Support Reactions (r)</label>
+            <input type="number" id="reactions" min="0" placeholder="e.g., 3">
+        </div>
+
+        <div id="error-msg" class="error">Please fill out all fields with valid numbers.</div>
+
+        <button onclick="calculateIndeterminacy()">Calculate</button>
+
+        <div class="results" id="results-box">
+            <div class="result-item">
+                <span>Static Indeterminacy (Ds):</span>
+                <strong id="ds-result">0</strong>
+            </div>
+            <div class="result-item">
+                <span>Kinematic Indeterminacy (Dk):</span>
+                <strong id="dk-result">0</strong>
+            </div>
+            <div style="margin-top: 10px; font-size: 0.9rem; color: var(--text-muted);" id="status-text"></div>
+        </div>
+    </div>
+
+    <script>
+        function calculateIndeterminacy() {
+            // 1. Get values from the UI
+            const type = document.getElementById('structure-type').value;
+            const m = parseInt(document.getElementById('members').value);
+            const j = parseInt(document.getElementById('joints').value);
+            const r = parseInt(document.getElementById('reactions').value);
+            
+            const errorMsg = document.getElementById('error-msg');
+            const resultsBox = document.getElementById('results-box');
+
+            // 2. Input Validation
+            if (isNaN(m) || isNaN(j) || isNaN(r)) {
+                errorMsg.style.display = 'block';
+                resultsBox.style.display = 'none';
+                return;
+            }
+            errorMsg.style.display = 'none';
+
+            // 3. Variables to hold our answers
+            let Ds = 0;
+            let Dk = 0;
+
+            // 4. The Engineering Logic
+            switch (type) {
+                case '2d-truss':
+                    Ds = m + r - (2 * j);
+                    Dk = (2 * j) - r;
+                    break;
+                case '2d-frame':
+                    Ds = (3 * m) + r - (3 * j);
+                    Dk = (3 * j) - r; // Assuming members are extensible
+                    break;
+                case '3d-truss':
+                    Ds = m + r - (3 * j);
+                    Dk = (3 * j) - r;
+                    break;
+                case '3d-frame':
+                    Ds = (6 * m) + r - (6 * j);
+                    Dk = (6 * j) - r; // Assuming members are extensible
+                    break;
+            }
+
+            // 5. Update the UI with results
+            document.getElementById('ds-result').innerText = Ds;
+            document.getElementById('dk-result').innerText = Dk;
+
+            // Optional: Add a text status to explain the result
+            let status = "";
+            if (Ds === 0) status = "The structure is statically determinate.";
+            else if (Ds > 0) status = `The structure is statically indeterminate to the ${Ds} degree.`;
+            else status = "The structure is unstable (Ds < 0).";
+            
+            document.getElementById('status-text').innerText = status;
+            
+            // Show the results box
+            resultsBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+
+
