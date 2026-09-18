@@ -1,2 +1,3 @@
-# Structure-Calculator-
-# Structure-Calculator-
+# Structure-Calculator
+---
+made with termux
